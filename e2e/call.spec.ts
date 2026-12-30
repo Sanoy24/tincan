@@ -57,7 +57,7 @@ test("two people see, hear and read each other", async () => {
   await expect(ana.locator("#waiting")).toBeHidden();
 
   await ana.getByRole("button", { name: "Transcript" }).click();
-  await expect(ana.locator("#transcript-lines")).toContainText(/what your country can do for you/i);
+  await expect(ana.locator("#transcript-lines")).toContainText(/what time should I be there/i);
   await john.getByRole("button", { name: "Transcript" }).click();
   await expect(john.locator("#transcript-lines li", { hasText: "Them" }).first()).toBeVisible();
 

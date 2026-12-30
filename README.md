@@ -8,7 +8,7 @@ of you.
 
 ![A call in Tincan. A llama speaks Spanish, and an English translation appears over the video with the original words underneath.](docs/call.jpg)
 
-<sub>A real call with live captions. Recorded speech, with stills from <i>Caminandes</i> and <i>Big Buck Bunny</i> as the cameras. [Credits](NOTICE)</sub>
+<sub>A real call with live captions. The voices are synthetic, and stills from <i>Caminandes</i> and <i>Big Buck Bunny</i> stand in for the cameras. [Credits](NOTICE)</sub>
 
 Speech recognition and translation both run in the browser. There is no account, no install and no API key.
 
@@ -101,7 +101,7 @@ Accuracy differs a lot between them. TinyASR publishes
 
 ```sh
 npm test           # unit tests
-npm run test:e2e   # real calls between Chrome windows, with recorded speech as the microphone
+npm run test:e2e   # real calls between Chrome windows, with a scripted conversation as the microphone
 npm run format     # Prettier
 npm run build
 ```

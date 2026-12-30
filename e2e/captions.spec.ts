@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const LONG = "As the heavens are higher than the earth, so are my ways higher than your ways, ".repeat(4) + "last";
+const LONG = "I am cooking dinner for the whole family tonight, so come over whenever you like, ".repeat(4) + "last";
 
 const SCREENS = [
   { name: "laptop", width: 1280, height: 720 },
