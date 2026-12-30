@@ -114,6 +114,10 @@ function startCall(language: Language, stream: MediaStream): void {
       $("waiting").hidden = false;
       status.set("translation", "");
     },
+    onBusy() {
+      $("waiting-title").textContent = "This call already has two people. You'll join if one leaves";
+      $("waiting").hidden = false;
+    },
     onError: (message) => status.set("call", message),
   });
 
