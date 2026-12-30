@@ -1,3 +1,4 @@
+import "@fontsource-variable/rubik";
 import { Call } from "./call/call";
 import { createLink, formatLink, parseLink } from "./call/link";
 import { toCaption } from "./call/protocol";
@@ -6,7 +7,9 @@ import { Transcriber } from "./speech/transcriber";
 import type { Utterance } from "./speech/utterances";
 import { CaptionTranslator } from "./translate/translator";
 import { CaptionView, TranscriptView } from "./ui/captions";
-import { drawLine } from "./ui/line";
+import { Crossing } from "./ui/crossing";
+import { setIcon } from "./ui/icons";
+import { drawLevel } from "./ui/level";
 
 const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
 
@@ -27,10 +30,11 @@ function setUpLobby(): void {
     languageSelect.add(new Option(label, language.code, false, language === selected));
   }
   if (invited) {
-    $("join-title").textContent = "Someone is waiting to talk to you.";
+    $("join-title").textContent = "Someone is waiting to talk to you";
     joinButton.textContent = "Join the call";
   }
-  const stopDrawing = drawLine($<SVGSVGElement>("lobby-line"), () => 0.12);
+  const crossing = new Crossing($("phrase-you"), $("phrase-them"), selected);
+  languageSelect.addEventListener("change", () => crossing.setLanguage(findLanguage(languageSelect.value)!));
 
   $<HTMLFormElement>("join").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -40,7 +44,7 @@ function setUpLobby(): void {
     $("join-error").hidden = true;
     try {
       const stream = await openCamera();
-      stopDrawing();
+      crossing.stop();
       startCall(language, stream);
     } catch (error) {
       $("join-error").textContent = mediaError(error);
@@ -78,15 +82,20 @@ function startCall(language: Language, stream: MediaStream): void {
   $<HTMLVideoElement>("self").srcObject = stream;
   $<HTMLInputElement>("link").value = location.href;
   if (invited) $("waiting-title").textContent = "Connecting. If they left, send them this link again";
-  const level = microphoneLevel(stream);
-  drawLine($<SVGSVGElement>("call-line"), level);
+  let stopLevel = drawLevel($<SVGPathElement>("level"), stream);
+  const setWaiting = (waiting: boolean) => {
+    $("call").dataset.state = waiting ? "waiting" : "talking";
+    $("waiting").hidden = !waiting;
+    stopLevel();
+    if (waiting) stopLevel = drawLevel($<SVGPathElement>("level"), stream);
+  };
 
   let translator: CaptionTranslator | undefined;
   let theirs: Language | undefined;
 
   const call = new Call(link, { lang: language.code }, stream, {
     onJoin() {
-      $("waiting").hidden = true;
+      setWaiting(false);
       status.set("call", "");
     },
     onHello({ lang }) {
@@ -111,18 +120,18 @@ function startCall(language: Language, stream: MediaStream): void {
       $<HTMLVideoElement>("remote").srcObject = null;
       $("enable-translation").hidden = true;
       $("waiting-title").textContent = "They left. This link still works if they want to come back";
-      $("waiting").hidden = false;
+      setWaiting(true);
       status.set("translation", "");
     },
     onBusy() {
       $("waiting-title").textContent = "This call already has two people. You'll join if one leaves";
-      $("waiting").hidden = false;
+      setWaiting(true);
     },
     onError: (message) => status.set("call", message),
   });
 
   const speech = startSpeech(language, stream, status, (utterance) => {
-    $("own-caption").textContent = utterance.text;
+    showOwnCaption(utterance.text);
     if (utterance.final) transcript.addOwn(utterance.text, language.code);
     call.sendCaption(toCaption(utterance));
   });
@@ -208,37 +217,41 @@ function createStatus(): Status {
   };
 }
 
-function microphoneLevel(stream: MediaStream): () => number {
-  const context = new AudioContext();
-  const analyser = new AnalyserNode(context, { fftSize: 512 });
-  context.createMediaStreamSource(stream).connect(analyser);
-  const samples = new Float32Array(analyser.fftSize);
-  return () => {
-    analyser.getFloatTimeDomainData(samples);
-    let sum = 0;
-    for (const sample of samples) sum += sample * sample;
-    return Math.sqrt(sum / samples.length) * 6;
-  };
+let ownCaptionTimer: ReturnType<typeof setTimeout> | undefined;
+
+function showOwnCaption(text: string): void {
+  $("own-caption").textContent = text;
+  clearTimeout(ownCaptionTimer);
+  ownCaptionTimer = setTimeout(() => ($("own-caption").textContent = ""), 5_000);
 }
 
 function setUpControls(stream: MediaStream, call: Call, speech: Speech): void {
-  const toggle = (id: string, tracks: MediaStreamTrack[], labels: [on: string, off: string], after?: (on: boolean) => void) => {
+  type Look = [icon: Parameters<typeof setIcon>[1], label: string];
+  const toggle = (id: string, tracks: MediaStreamTrack[], on: Look, off: Look, after?: (on: boolean) => void) => {
     const button = $<HTMLButtonElement>(id);
+    let active = tracks.length > 0;
+    const show = () => {
+      setIcon(button, ...(active ? on : off));
+      button.classList.toggle("off", !active);
+    };
+    show();
     button.disabled = !tracks.length;
     button.onclick = () => {
-      const on = button.getAttribute("aria-pressed") !== "true";
-      for (const track of tracks) track.enabled = on;
-      button.setAttribute("aria-pressed", String(on));
-      button.textContent = on ? labels[0] : labels[1];
-      after?.(on);
+      active = !active;
+      for (const track of tracks) track.enabled = active;
+      show();
+      after?.(active);
     };
   };
-  toggle("mic", stream.getAudioTracks(), ["Mute", "Unmute"], (on) => speech.setListening(on));
-  toggle("camera", stream.getVideoTracks(), ["Camera off", "Camera on"]);
+  toggle("mic", stream.getAudioTracks(), ["mic", "Mute"], ["micOff", "Unmute"], (on) => speech.setListening(on));
+  toggle("camera", stream.getVideoTracks(), ["camera", "Turn camera off"], ["cameraOff", "Turn camera on"]);
+  setIcon($("transcript-toggle"), "transcript", "Transcript");
+  setIcon($("leave"), "leave", "Leave");
 
   $("transcript-toggle").onclick = () => {
     const panel = $("transcript");
     panel.hidden = !panel.hidden;
+    $("call").classList.toggle("with-transcript", !panel.hidden);
     $("transcript-toggle").setAttribute("aria-expanded", String(!panel.hidden));
   };
 

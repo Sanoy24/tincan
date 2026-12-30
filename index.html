@@ -6,64 +6,70 @@
     <title>Tincan</title>
     <meta name="description" content="Video calls where each person speaks their own language. Speech and translation stay on your device." />
     <meta name="referrer" content="no-referrer" />
-    <meta name="theme-color" content="#d9dedd" />
+    <meta name="theme-color" content="#ffd02e" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/ui/style.css" />
   </head>
   <body>
     <main id="lobby" class="lobby">
+      <div class="side you" aria-hidden="true"><span id="phrase-you" class="phrase"></span></div>
+      <div class="side them" aria-hidden="true"><span id="phrase-them" class="phrase"></span></div>
       <p class="wordmark">Tincan</p>
-      <svg id="lobby-line" class="line" viewBox="0 0 640 150" aria-hidden="true"></svg>
+
       <form id="join" class="join">
         <h1 id="join-title">Speak your language. Read theirs.</h1>
-        <label for="language">I speak</label>
         <div class="join-row">
-          <select id="language"></select>
-          <button id="join-button" class="primary" type="submit">Start a call</button>
+          <label class="picker">
+            <span>I speak</span>
+            <select id="language"></select>
+          </label>
+          <button id="join-button" class="solid" type="submit">Start a call</button>
         </div>
-        <p id="join-note" class="note">
-          A two-person video call with live translated captions. Your voice is transcribed and translated in the
-          browser, never on a server.
-        </p>
         <p id="join-error" class="error" role="alert" hidden></p>
       </form>
+
+      <p class="pitch">
+        A video call for two, with live translated captions. Your voice becomes text in your browser and gets
+        translated in theirs. No server hears either of you.
+      </p>
     </main>
 
-    <main id="call" class="call" hidden>
+    <main id="call" class="call" data-state="waiting" hidden>
       <video id="remote" class="remote" autoplay playsinline></video>
 
-      <section id="waiting" class="waiting">
-        <svg id="call-line" class="line" viewBox="0 0 640 150" aria-hidden="true"></svg>
+      <figure class="self">
+        <video id="self" autoplay playsinline muted></video>
+        <figcaption id="own-caption" class="own-caption" dir="auto"></figcaption>
+      </figure>
+
+      <section id="waiting" class="invite">
         <h2 id="waiting-title">Send this link to one person</h2>
         <div class="share">
           <input id="link" type="text" readonly aria-label="Call link" />
-          <button id="copy" class="primary" type="button">Copy link</button>
+          <button id="copy" class="solid" type="button">Copy link</button>
         </div>
+        <svg class="level" viewBox="0 0 400 36" preserveAspectRatio="none" aria-hidden="true"><path id="level" /></svg>
+        <p class="hint">Say something while you wait. Your captions show up here first.</p>
       </section>
 
       <p id="status" class="status" role="status"></p>
 
       <section class="captions" aria-label="Captions">
-        <button id="enable-translation" class="primary" type="button" hidden></button>
+        <button id="enable-translation" class="solid" type="button" hidden></button>
         <ol id="captions" aria-live="polite"></ol>
       </section>
-
-      <figure class="self">
-        <video id="self" autoplay playsinline muted></video>
-        <figcaption id="own-caption"></figcaption>
-      </figure>
 
       <aside id="transcript" class="transcript" aria-label="Transcript" hidden>
         <h2>Transcript</h2>
         <ol id="transcript-lines"></ol>
-        <p id="transcript-empty" class="note">Finished sentences from both sides collect here.</p>
+        <p id="transcript-empty">Finished sentences from both sides collect here.</p>
       </aside>
 
       <nav class="controls" aria-label="Call controls">
-        <button id="mic" type="button" aria-pressed="true">Mute</button>
-        <button id="camera" type="button" aria-pressed="true">Camera off</button>
-        <button id="transcript-toggle" type="button" aria-expanded="false" aria-controls="transcript">Transcript</button>
-        <button id="leave" class="leave" type="button">Leave</button>
+        <button id="mic" type="button"></button>
+        <button id="camera" type="button"></button>
+        <button id="transcript-toggle" type="button" aria-expanded="false" aria-controls="transcript"></button>
+        <button id="leave" class="leave" type="button"></button>
       </nav>
     </main>
 

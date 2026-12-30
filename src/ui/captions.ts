@@ -117,6 +117,7 @@ export class TranscriptView {
   #add(who: string, text: string, lang: string): HTMLParagraphElement {
     this.#empty.hidden = true;
     const item = document.createElement("li");
+    item.classList.add(who === "You" ? "you" : "them");
     const name = document.createElement("p");
     name.className = "who";
     name.textContent = who;

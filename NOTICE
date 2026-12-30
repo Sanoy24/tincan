@@ -9,3 +9,5 @@ This product bundles and downloads third-party software:
   runtime from https://huggingface.co/TelegramMessenger/TinyASR.
 - Silero VAD (https://github.com/snakers4/silero-vad), MIT License.
   Fetched at runtime alongside the speech models.
+- Rubik (https://github.com/googlefonts/rubik), SIL Open Font License 1.1.
+- Lucide icons (https://lucide.dev), ISC License.

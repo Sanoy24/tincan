@@ -39,6 +39,7 @@ export class CaptionTranslator {
     const pair = { sourceLanguage: this.#from, targetLanguage: this.#to };
     try {
       if ((await Translator.availability(pair)) === "unavailable") return this.onStatus("unsupported");
+      this.onStatus("downloading"); // Chrome can take several seconds to report progress.
       const translator = await Translator.create({
         ...pair,
         monitor: (monitor) =>
