@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createLink, formatLink, parseLink } from "../src/call/link";
-import { parseCaption, parseHello } from "../src/call/protocol";
+import { parseCaption, parseHello, parseSignal } from "../src/call/protocol";
 
 describe("call links", () => {
   it("round-trips", () => {
@@ -14,6 +14,11 @@ describe("call links", () => {
 });
 
 describe("messages from the other side", () => {
+  it("only knows three signals", () => {
+    expect(["full", "voice", "text"].map(parseSignal)).toEqual(["full", "voice", "text"]);
+    expect(["none", 1, null, {}].map(parseSignal)).toEqual([undefined, undefined, undefined, undefined]);
+  });
+
   it("accepts well-formed ones", () => {
     expect(parseHello({ lang: "es" })).toEqual({ lang: "es" });
     expect(parseCaption({ id: 3, text: "hola", final: true })).toEqual({ id: 3, text: "hola", final: true });

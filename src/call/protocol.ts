@@ -1,5 +1,6 @@
 import { findLanguage } from "../languages";
 import type { Utterance } from "../speech/utterances";
+import type { Signal } from "./signal";
 
 export type Hello = { lang: string };
 export type Caption = { id: number; text: string; final: boolean };
@@ -17,6 +18,10 @@ export function parseCaption(data: unknown): Caption | undefined {
   const { id, text, final } = data;
   if (!Number.isSafeInteger(id) || typeof text !== "string" || typeof final !== "boolean") return undefined;
   return { id: id as number, text: text.slice(0, MAX_TEXT), final };
+}
+
+export function parseSignal(data: unknown): Signal | undefined {
+  return data === "full" || data === "voice" || data === "text" ? data : undefined;
 }
 
 export const toCaption = ({ id, text, final }: Utterance): Caption => ({ id, text, final });

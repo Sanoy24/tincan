@@ -2,8 +2,10 @@ import { Call } from "./call/call";
 import { formatLink, type CallLink } from "./call/link";
 import { toCaption } from "./call/protocol";
 import { findLanguage, type Language } from "./languages";
+import type { Signal } from "./call/signal";
 import { Transcriber } from "./speech/transcriber";
 import type { Utterance } from "./speech/utterances";
+import { Voice } from "./speech/voice";
 import { CaptionTranslator } from "./translate/translator";
 import { CaptionView, TranscriptView } from "./ui/captions";
 import { setUpControls } from "./ui/controls";
@@ -40,7 +42,21 @@ export function startCall({ link, invited, language, stream }: CallOptions): voi
   };
 
   let translator: CaptionTranslator | undefined;
+  let translates = false;
   let theirs: Language | undefined;
+
+  const microphone = createMicrophone(stream);
+  const voice = new Voice();
+  voice.onSpeaking = (speaking) => microphone.set({ hushed: speaking });
+  const signals: Record<"own" | "their", Signal> = { own: "full", their: "full" };
+  let stopTheirLevel = () => {};
+  const showSignals = () => {
+    $("call").dataset.signal = signals.their;
+    status.set(
+      "signal",
+      signalMessage(signals.own, signals.their, voice.can(translates ? language.code : (theirs?.code ?? ""))),
+    );
+  };
 
   const call = new Call(link, { lang: language.code }, stream, {
     onJoin() {
@@ -51,7 +67,13 @@ export function startCall({ link, invited, language, stream }: CallOptions): voi
       theirs = findLanguage(lang)!;
       captions.reset(theirs.code, language.code);
       translator?.close();
-      translator = createTranslator(theirs, language, status);
+      translates = false;
+      translator = createTranslator(theirs, language, status, {
+        onReady: () => (translates = true),
+        onFinal: (text) => {
+          if (signals.their === "text") voice.say(text, language.code);
+        },
+      });
     },
     onStream(remote) {
       $<HTMLVideoElement>("remote").srcObject = remote;
@@ -60,12 +82,32 @@ export function startCall({ link, invited, language, stream }: CallOptions): voi
       captions.show(caption);
       if (caption.final) transcript.addRemote(caption.id, caption.text, theirs?.code ?? "");
       translator?.translate(caption);
+      if (caption.final && !translates && signals.their === "text") voice.say(caption.text, theirs?.code ?? "");
+    },
+    onTheirSignal(signal) {
+      signals.their = signal;
+      stopTheirLevel();
+      stopTheirLevel = () => {};
+      const remote = $<HTMLVideoElement>("remote").srcObject;
+      if (signal !== "full" && remote instanceof MediaStream && remote.getAudioTracks().length) {
+        stopTheirLevel = drawLevel($<SVGPathElement>("their-level"), remote, () => (voice.speaking ? 0.7 : 0));
+      }
+      if (signal !== "text") voice.stop();
+      showSignals();
+    },
+    onOwnSignal(signal) {
+      signals.own = signal;
+      showSignals();
     },
     onLeave() {
       translator?.close();
       translator = undefined;
       captions.reset();
       transcript.forgetPeer();
+      voice.stop();
+      stopTheirLevel();
+      signals.own = signals.their = "full";
+      showSignals();
       $<HTMLVideoElement>("remote").srcObject = null;
       $("enable-translation").hidden = true;
       $("waiting-title").textContent = "They left. This link still works if they want to come back";
@@ -81,13 +123,40 @@ export function startCall({ link, invited, language, stream }: CallOptions): voi
 
   const speech = startSpeech(language, stream, status, (utterance) => {
     showOwnCaption(utterance.text);
+    voice.hold(utterance.final);
     if (utterance.final) transcript.addOwn(utterance.text, language.code);
     call.sendCaption(toCaption(utterance));
   });
   setUpControls(stream, {
-    onMicrophone: (on) => speech.setListening(on),
-    onLeave: () => call.leave(),
+    onMicrophone(on) {
+      microphone.set({ on });
+      speech.setListening(on);
+    },
+    onLeave() {
+      voice.stop();
+      return call.leave();
+    },
   });
+}
+
+/** The microphone is live when the person wants it to be and no synthetic voice is playing into it. */
+function createMicrophone(stream: MediaStream) {
+  const state = { on: true, hushed: false };
+  return {
+    set(change: Partial<typeof state>) {
+      Object.assign(state, change);
+      for (const track of stream.getAudioTracks()) track.enabled = state.on && !state.hushed;
+    },
+  };
+}
+
+function signalMessage(own: Signal, their: Signal, voiced: boolean): string {
+  if (their === "text" && own === "text") return "Very weak connection. You're both talking through captions.";
+  if (their === "text") return `Very weak connection. Their words arrive as text${voiced ? ", read out for you" : ""}.`;
+  if (own === "text") return "Very weak connection. They get your words as text.";
+  if (their === "voice") return "Weak connection. Their video is paused to keep the sound clear.";
+  if (own === "voice") return "Weak connection. Your video is paused to keep your sound clear.";
+  return "";
 }
 
 interface Speech {
@@ -130,15 +199,28 @@ function startSpeech(
   };
 }
 
-function createTranslator(from: Language, to: Language, status: Status): CaptionTranslator {
+interface TranslatorHandlers {
+  onReady(): void;
+  onFinal(text: string): void;
+}
+
+function createTranslator(
+  from: Language,
+  to: Language,
+  status: Status,
+  handlers: TranslatorHandlers,
+): CaptionTranslator {
   const translator = new CaptionTranslator(from.code, to.code);
   const button = $<HTMLButtonElement>("enable-translation");
   translator.onTranslated = (id, text, final) => {
     captions.translate(id, text);
-    if (final) transcript.translate(id, text, to.code);
+    if (!final) return;
+    transcript.translate(id, text, to.code);
+    handlers.onFinal(text);
   };
   translator.onStatus = (state, progress = 0) => {
     button.hidden = state !== "needs-click";
+    if (state === "ready") handlers.onReady();
     const messages = {
       "same-language": "",
       ready: "",

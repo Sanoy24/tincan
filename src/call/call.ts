@@ -1,6 +1,7 @@
 import { joinRoom, type MessageAction, type Room } from "trystero";
 import type { CallLink } from "./link";
-import { parseCaption, parseHello, type Caption, type Hello } from "./protocol";
+import { parseCaption, parseHello, parseSignal, type Caption, type Hello } from "./protocol";
+import { SignalJudge, SignalMeter, applySignal, type Signal } from "./signal";
 
 const APP_ID = "tincan-v1";
 const relays = import.meta.env.VITE_RELAYS?.split(",").filter(Boolean);
@@ -10,6 +11,10 @@ export interface CallHandlers {
   onHello(hello: Hello): void;
   onStream(stream: MediaStream): void;
   onCaption(caption: Caption): void;
+  /** The other side had to drop video or sound, or got it back. */
+  onTheirSignal(signal: Signal): void;
+  /** The same for what we send. */
+  onOwnSignal(signal: Signal): void;
   onLeave(): void;
   /** Two other people are already talking. The call connects by itself once one of them leaves. */
   onBusy(): void;
@@ -31,6 +36,8 @@ export class Call {
   #hellos: MessageAction<Hello>;
   #busy: MessageAction<true>;
   #captions: MessageAction<Caption>;
+  #signals: MessageAction<Signal>;
+  #watch: ReturnType<typeof setInterval> | undefined;
   #peer: string | undefined;
   #waiting = new Set<string>();
   #remoteStreams = new Map<string, MediaStream>();
@@ -51,6 +58,7 @@ export class Call {
     this.#hellos = this.#room.makeAction<Hello>("hello");
     this.#busy = this.#room.makeAction<true>("busy");
     this.#captions = this.#room.makeAction<Caption>("caption");
+    this.#signals = this.#room.makeAction<Signal>("signal");
 
     this.#hellos.onMessage((data, { peerId }) => {
       const parsed = parseHello(data);
@@ -67,6 +75,10 @@ export class Call {
       const parsed = parseCaption(data);
       if (parsed && peerId === this.#peer) handlers.onCaption(parsed);
     });
+    this.#signals.onMessage((data, { peerId }) => {
+      const parsed = parseSignal(data);
+      if (parsed && peerId === this.#peer) handlers.onTheirSignal(parsed);
+    });
     this.#room.onPeerStream((remote, { peerId }) => {
       this.#remoteStreams.set(peerId, remote);
       if (peerId === this.#peer) handlers.onStream(remote);
@@ -82,6 +94,7 @@ export class Call {
       this.#remoteStreams.delete(peerId);
       if (peerId !== this.#peer) return;
       this.#peer = undefined;
+      clearInterval(this.#watch);
       handlers.onLeave();
       const next = this.#waiting.values().next().value;
       if (next) this.#connect(next);
@@ -102,6 +115,7 @@ export class Call {
   }
 
   leave(): Promise<void> {
+    clearInterval(this.#watch);
     return this.#room.leave();
   }
 
@@ -113,9 +127,28 @@ export class Call {
     this.#room.addStream(this.#stream, { target: peerId }).catch(ignore);
     const remote = this.#remoteStreams.get(peerId);
     if (remote) this.#handlers.onStream(remote);
+    this.#watchSignal(peerId);
+  }
+
+  /** Each side only judges what it sends, so a call can be weak in one direction. */
+  #watchSignal(peerId: string): void {
+    clearInterval(this.#watch);
+    const connection = this.#room.getPeers()[peerId]?.connection;
+    if (!connection) return;
+    const judge = new SignalJudge();
+    const meter = new SignalMeter(connection);
+    this.#watch = setInterval(async () => {
+      const before = judge.signal;
+      const signal = judge.update(await meter.sample());
+      if (signal === before || peerId !== this.#peer) return;
+      this.#signals.send(signal, { target: peerId }).catch(ignore);
+      this.#handlers.onOwnSignal(signal);
+      await applySignal(connection, signal).catch(ignore);
+    }, 1_000);
   }
 
   #disconnect(): void {
+    clearInterval(this.#watch);
     if (this.#peer) this.#room.removeStream(this.#stream, { target: this.#peer });
     this.#peer = undefined;
   }

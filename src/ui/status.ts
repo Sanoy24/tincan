@@ -1,16 +1,16 @@
 import { $ } from "./dom";
 
-type StatusSlot = "call" | "speech" | "translation";
+type StatusSlot = "call" | "signal" | "speech" | "translation";
 export interface Status {
   set(slot: StatusSlot, message: string): void;
 }
 
 export function createStatus(): Status {
-  const slots: Record<StatusSlot, string> = { call: "", speech: "", translation: "" };
+  const slots: Record<StatusSlot, string> = { call: "", signal: "", speech: "", translation: "" };
   return {
     set(slot, message) {
       slots[slot] = message;
-      $("status").textContent = slots.call || slots.speech || slots.translation;
+      $("status").textContent = slots.call || slots.signal || slots.speech || slots.translation;
     },
   };
 }

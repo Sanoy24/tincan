@@ -57,6 +57,19 @@ flowchart LR
    [Translator API](https://developer.chrome.com/docs/ai/translator-api). Words appear as you say them and settle once
    the sentence ends. The original stays visible under the translation.
 
+### When the connection gets weak
+
+Each browser watches what it sends and gives up the least important part first.
+
+| Connection                 | What gets through                                                                                                 |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Good                       | Video, sound and captions                                                                                         |
+| Too weak for video         | Sound and captions                                                                                                |
+| Too weak for sound as well | Captions, read out by a voice on the other person's computer if it has one. In our tests this held up at 10 kbps. |
+
+The voice waits for a pause before it speaks, and your microphone is off while it does, so it is never mistaken for
+you. Sound and video come back by themselves when the connection recovers.
+
 ## Browser support
 
 |                        | Calls       | Your speech as captions | Translation                 |
@@ -93,10 +106,6 @@ Accuracy differs a lot between them. TinyASR publishes
 - **Two people per call.** Anyone else with the link waits until someone leaves.
 - **Captions make mistakes,** more so with noise, strong accents and names. Don't rely on them for medical, legal or
   safety matters.
-
-## Roadmap
-
-- Low-signal mode: when the connection is too weak for video, keep talking through captions and a synthetic voice.
 
 ## Development
 

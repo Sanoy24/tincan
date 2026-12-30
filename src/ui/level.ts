@@ -1,5 +1,5 @@
-/** Draws the microphone as a string that moves with your voice. */
-export function drawLevel(path: SVGPathElement, stream: MediaStream): () => void {
+/** Draws sound as a string that moves with the voice. `also` adds loudness the stream can't know about. */
+export function drawLevel(path: SVGPathElement, stream: MediaStream, also = () => 0): () => void {
   const context = new AudioContext();
   const analyser = new AnalyserNode(context, { fftSize: 512 });
   context.createMediaStreamSource(stream).connect(analyser);
@@ -10,7 +10,7 @@ export function drawLevel(path: SVGPathElement, stream: MediaStream): () => void
   const draw = (now: number) => {
     analyser.getFloatTimeDomainData(samples);
     const loudness = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
-    smooth += (Math.min(1, loudness * 7) - smooth) * 0.2;
+    smooth += (Math.min(1, loudness * 7 + also()) - smooth) * 0.2;
     let d = "";
     for (let i = 0; i <= 80; i++) {
       const t = i / 80;
