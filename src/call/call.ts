@@ -1,6 +1,6 @@
 import { joinRoom, type MessageAction, type Room } from "trystero";
 import type { CallLink } from "./link";
-import { parseCaption, parseHello, parseSignal, type Caption, type Hello } from "./protocol";
+import { parseCaption, parseCount, parseHello, parseSignal, type Caption, type Hello } from "./protocol";
 import { SignalJudge, SignalMeter, applySignal, type Signal } from "./signal";
 
 const APP_ID = "tincan-v1";
@@ -37,6 +37,10 @@ export class Call {
   #busy: MessageAction<true>;
   #captions: MessageAction<Caption>;
   #signals: MessageAction<Signal>;
+  #heard: MessageAction<number>;
+  #meter: SignalMeter | undefined;
+  #signal: Signal = "full";
+  #theirSignal: Signal = "full";
   #watch: ReturnType<typeof setInterval> | undefined;
   #peer: string | undefined;
   #waiting = new Set<string>();
@@ -59,6 +63,7 @@ export class Call {
     this.#busy = this.#room.makeAction<true>("busy");
     this.#captions = this.#room.makeAction<Caption>("caption");
     this.#signals = this.#room.makeAction<Signal>("signal");
+    this.#heard = this.#room.makeAction<number>("heard");
 
     this.#hellos.onMessage((data, { peerId }) => {
       const parsed = parseHello(data);
@@ -77,7 +82,16 @@ export class Call {
     });
     this.#signals.onMessage((data, { peerId }) => {
       const parsed = parseSignal(data);
-      if (parsed && peerId === this.#peer) handlers.onTheirSignal(parsed);
+      if (!parsed || peerId !== this.#peer) return;
+      this.#theirSignal = parsed;
+      handlers.onTheirSignal(parsed);
+      // They may have assumed we are cut off too, so tell them if we aren't.
+      if (parsed === "text" && this.#signal !== "text")
+        this.#signals.send(this.#signal, { target: peerId }).catch(ignore);
+    });
+    this.#heard.onMessage((data, { peerId }) => {
+      const parsed = parseCount(data);
+      if (parsed !== undefined && peerId === this.#peer) void this.#meter?.heard(parsed);
     });
     this.#room.onPeerStream((remote, { peerId }) => {
       this.#remoteStreams.set(peerId, remote);
@@ -137,10 +151,17 @@ export class Call {
     if (!connection) return;
     const judge = new SignalJudge();
     const meter = new SignalMeter(connection);
+    this.#meter = meter;
+    this.#signal = this.#theirSignal = "full";
     this.#watch = setInterval(async () => {
       const before = judge.signal;
       const signal = judge.update(await meter.sample());
+      if (this.#theirSignal !== "text") this.#heard.send(await meter.received(), { target: peerId }).catch(ignore);
       if (signal === before || peerId !== this.#peer) return;
+      meter.reset();
+      this.#signal = signal;
+      // A sudden collapse: nothing of theirs arrives either, and neither will the message that says so.
+      if (before === "full" && signal === "text") this.#handlers.onTheirSignal("text");
       this.#signals.send(signal, { target: peerId }).catch(ignore);
       this.#handlers.onOwnSignal(signal);
       await applySignal(connection, signal).catch(ignore);

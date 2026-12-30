@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SignalJudge, type Sample, type Signal } from "../src/call/signal";
+import { SignalJudge, lossBetween, type Sample, type Signal } from "../src/call/signal";
 
 const GOOD: Sample = { kbps: 2_000, loss: 0, queue: 0 };
 const NO_VIDEO: Sample = { kbps: 80, loss: 0.02, queue: 0.05 };
@@ -15,6 +15,22 @@ function until(judge: SignalJudge, signal: Signal, sample: Sample): number {
   for (let i = 1; i < 500; i++) if (judge.update(sample) === signal) return i;
   return Infinity;
 }
+
+describe("lossBetween", () => {
+  const counts = (...pairs: [sent: number, heard: number][]) => pairs.map(([sent, heard]) => ({ sent, heard }));
+
+  it("compares what was sent with what arrived", () => {
+    expect(lossBetween(counts([100, 90], [150, 140], [200, 190]))).toBe(0);
+    expect(lossBetween(counts([100, 90], [150, 115], [200, 140]))).toBe(0.5);
+    expect(lossBetween(counts([100, 90], [150, 90], [200, 90]))).toBe(1);
+  });
+
+  it("waits for enough reports and survives odd ones", () => {
+    expect(lossBetween(counts([100, 90], [150, 90]))).toBe(0);
+    expect(lossBetween(counts([100, 90], [100, 90], [100, 95]))).toBe(0);
+    expect(lossBetween(counts([100, 0], [150, 500], [200, 900]))).toBe(0);
+  });
+});
 
 describe("SignalJudge", () => {
   it("leaves a good call alone", () => {
@@ -38,6 +54,21 @@ describe("SignalJudge", () => {
     const judge = new SignalJudge();
     expect(until(judge, "voice", NO_SOUND)).toBeLessThan(10);
     expect(until(judge, "text", NO_SOUND)).toBeLessThan(10);
+  });
+
+  it("goes straight to text when reports stop coming", () => {
+    const judge = new SignalJudge();
+    run(judge, { ...GOOD, silence: 1 }, 60);
+    expect(judge.signal).toBe("full");
+    expect(judge.update({ ...GOOD, silence: 6 })).toBe("text");
+  });
+
+  it("does not hold old silence against a fresh attempt", () => {
+    const judge = new SignalJudge();
+    run(judge, GOOD, 10);
+    judge.update({ ...GOOD, silence: 6 });
+    until(judge, "voice", GOOD);
+    expect(run(judge, { ...GOOD, silence: 60 }, 5)).toBe("voice");
   });
 
   it("climbs back one step at a time", () => {

@@ -24,6 +24,10 @@ export function parseSignal(data: unknown): Signal | undefined {
   return data === "full" || data === "voice" || data === "text" ? data : undefined;
 }
 
+export function parseCount(data: unknown): number | undefined {
+  return Number.isSafeInteger(data) && (data as number) >= 0 ? (data as number) : undefined;
+}
+
 export const toCaption = ({ id, text, final }: Utterance): Caption => ({ id, text, final });
 
 const isRecord = (data: unknown): data is Record<string, unknown> => typeof data === "object" && data !== null;

@@ -4,3 +4,8 @@ interface ImportMetaEnv {
   /** Where to load TinyASR models from. Defaults to Hugging Face. */
   readonly VITE_MODELS_URL?: string;
 }
+
+/** Newer than TypeScript's own types. */
+interface RTCRtpEncodingParameters {
+  codec?: RTCRtpCodec;
+}

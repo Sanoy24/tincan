@@ -7,6 +7,7 @@ const network = new WeakNetwork();
 test.afterEach(async () => {
   await goHome();
   network.close();
+  network.kbps = Infinity;
 });
 
 /** Stands in for the system's voices, which differ between computers, and records what they are asked to say. */
@@ -65,4 +66,21 @@ test("a call survives a connection too weak for sound", async () => {
   network.kbps = Infinity;
   await expect.poll(() => signal(ana), { timeout: 80_000 }).toBe("full");
   await expect(ana.locator("#status")).not.toContainText("eak connection");
+});
+
+test("both sides notice when the connection suddenly collapses", async () => {
+  test.setTimeout(150_000);
+  const loopback = "--allow-loopback-in-peer-connection";
+  const [ana, john] = await Promise.all([speaker("en.wav", loopback), speaker("en.wav", loopback)]);
+  await network.connect(ana, john);
+
+  await ana.goto("/");
+  await enter(ana, "en");
+  await john.goto(await callLink(ana));
+  await enter(john, "en");
+  await Promise.all([expectVideo(ana), expectVideo(john)]);
+  await ana.waitForTimeout(8_000); // Let the video reach its usual quality.
+
+  network.kbps = 10;
+  await Promise.all([ana, john].map((page) => expect.poll(() => signal(page), { timeout: 15_000 }).toBe("text")));
 });
