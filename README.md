@@ -1,5 +1,8 @@
 # Tincan
 
+[![CI](https://github.com/Sanoy24/tincan/actions/workflows/ci.yml/badge.svg)](https://github.com/Sanoy24/tincan/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 Video calls for two people who don't share a language. You speak yours, they read theirs, and no server hears either
 of you.
 
@@ -8,7 +11,7 @@ of you.
 Speech recognition and translation both run in the browser. There is no account, no install and no API key.
 
 > [!NOTE]
-> Tincan is young. Calls and captions work, but expect rough edges.
+> This is an early version, tested so far with English and Spanish in desktop Chrome.
 
 ## Quick start
 
@@ -44,23 +47,20 @@ flowchart LR
 ```
 
 1. **Your browser transcribes you.** [TinyASR](https://github.com/dkaraush/tinyasr), compiled to WebAssembly, listens
-   to your microphone in a worker. It hears you before call compression does, and there is never a question of who is
-   speaking.
+   to your microphone in a worker. It gets clean audio, before the call compresses it.
 2. **Text goes straight to the other browser** over the same peer-to-peer connection as the video.
 3. **Their browser translates it** with Chrome's built-in
    [Translator API](https://developer.chrome.com/docs/ai/translator-api). Words appear as you say them and settle once
    the sentence ends. The original stays visible under the translation.
 
-Both people do the same work for each other, so a call costs nothing to run.
-
 ## Browser support
 
-| | Calls | Your speech as captions | Translation |
-| --- | --- | --- | --- |
-| Chrome 138+ on desktop | Yes | Yes | Yes |
-| Edge 148+ on desktop | Should work | Should work | Should work |
-| Chrome 161+ on Android | Should work | Should work | Should work |
-| Firefox, Safari | Untested | Untested | No, captions stay as spoken |
+|                        | Calls       | Your speech as captions | Translation                 |
+| ---------------------- | ----------- | ----------------------- | --------------------------- |
+| Chrome 138+ on desktop | Yes         | Yes                     | Yes                         |
+| Edge 148+ on desktop   | Should work | Should work             | Should work                 |
+| Chrome 161+ on Android | Should work | Should work             | Should work                 |
+| Firefox, Safari        | Untested    | Untested                | No, captions stay as spoken |
 
 Only desktop Chrome is tested so far. Reports from other browsers are welcome.
 
@@ -90,31 +90,36 @@ Accuracy differs a lot between them. TinyASR publishes
 - **Captions make mistakes,** more so with noise, strong accents and names. Don't rely on them for medical, legal or
   safety matters.
 
+## Roadmap
+
+- Low-signal mode: when the connection is too weak for video, keep talking through captions and a synthetic voice.
+- A hosted version to try without installing anything.
+
 ## Development
 
 ```sh
 npm test           # unit tests
 npm run test:e2e   # real calls between Chrome windows, with recorded speech as the microphone
-npm run typecheck
+npm run format     # Prettier
 npm run build
 ```
 
 The end-to-end tests need Chrome installed. They run their own relay and keep speech models in `.cache/`.
 
-| Path | What lives there |
-| --- | --- |
-| `src/speech/` | Microphone capture, the TinyASR engine and sentence building |
-| `src/translate/` | Queueing and translating captions |
-| `src/call/` | Call links, the peer connection and its messages |
-| `src/ui/` | Styles and the parts of the page that move |
-| `e2e/` | Two-browser tests and the local relay they use |
+| Path             | What lives there                                             |
+| ---------------- | ------------------------------------------------------------ |
+| `src/speech/`    | Microphone capture, the TinyASR engine and sentence building |
+| `src/translate/` | Queueing and translating captions                            |
+| `src/call/`      | Call links, the peer connection and its messages             |
+| `src/ui/`        | Styles, captions, controls and animation                     |
+| `e2e/`           | Two-browser tests and the local relay they use               |
 
 Two build-time settings are available:
 
-| Variable | Default |
-| --- | --- |
-| `VITE_RELAYS` | Trystero's public relays. Takes a comma-separated list of `wss://` addresses. |
-| `VITE_MODELS_URL` | TinyASR's models on Hugging Face, pinned to one revision. |
+| Variable          | Default                                                                       |
+| ----------------- | ----------------------------------------------------------------------------- |
+| `VITE_RELAYS`     | Trystero's public relays. Takes a comma-separated list of `wss://` addresses. |
+| `VITE_MODELS_URL` | TinyASR's models on Hugging Face, pinned to one revision.                     |
 
 ## Contributing
 
