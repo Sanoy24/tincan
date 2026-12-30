@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
 
 const browsers: Browser[] = [];
+const errors: string[] = [];
 
 /** Each speaker gets their own browser, because Chrome takes its fake microphone from a launch flag. */
 async function speaker(voice: string): Promise<Page> {
@@ -15,7 +16,7 @@ async function speaker(voice: string): Promise<Page> {
   });
   browsers.push(browser);
   const page = await browser.newPage({ baseURL: test.info().project.use.baseURL });
-  page.on("pageerror", (error) => console.error(`${voice}:`, error));
+  page.on("pageerror", (error) => errors.push(`${voice}: ${error}`));
   return page;
 }
 
@@ -38,6 +39,7 @@ const expectVideo = (page: Page) =>
 
 test.afterEach(async () => {
   await Promise.all(browsers.splice(0).map((browser) => browser.close()));
+  expect(errors.splice(0)).toEqual([]);
 });
 
 test("two people see, hear and read each other", async () => {

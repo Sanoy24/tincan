@@ -406,7 +406,7 @@ button:disabled {
 }
 
 .captions li:not(:last-child) {
-  opacity: 0.75;
+  background: #14269a;
 }
 
 .captions .text {

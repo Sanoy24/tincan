@@ -24,6 +24,6 @@ export function drawLevel(path: SVGPathElement, stream: MediaStream): () => void
 
   return () => {
     cancelAnimationFrame(frame);
-    void context.close();
+    if (context.state !== "closed") void context.close();
   };
 }
