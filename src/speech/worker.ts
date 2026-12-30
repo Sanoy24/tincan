@@ -1,4 +1,4 @@
-import { Engine, type Session } from "./engine";
+import { Engine, SAMPLE_RATE, type Session } from "./engine";
 import { fetchModel } from "./models";
 import { UtteranceBuilder, type Utterance } from "./utterances";
 
@@ -56,7 +56,7 @@ addEventListener("message", async ({ data }: MessageEvent<ToWorker>) => {
         session = engine?.open(data.lang);
         break;
       case "audio":
-        if (session) emit(builder.push(session.push(data.pcm)));
+        if (session) emit(builder.push(session.push(data.pcm), data.pcm.length / SAMPLE_RATE));
         break;
       case "stop":
         stop();
