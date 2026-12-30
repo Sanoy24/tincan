@@ -23,10 +23,13 @@ describe("messages from the other side", () => {
     expect(parseHello(data)).toBeUndefined();
   });
 
-  it.each([null, {}, { id: "1", text: "x", final: true }, { id: 1.5, text: "x", final: true }, { id: 1, text: 2, final: true }])(
-    "rejects caption %j",
-    (data) => expect(parseCaption(data)).toBeUndefined(),
-  );
+  it.each([
+    null,
+    {},
+    { id: "1", text: "x", final: true },
+    { id: 1.5, text: "x", final: true },
+    { id: 1, text: 2, final: true },
+  ])("rejects caption %j", (data) => expect(parseCaption(data)).toBeUndefined());
 
   it("cuts oversized captions", () => {
     expect(parseCaption({ id: 1, text: "x".repeat(9_999), final: true })?.text).toHaveLength(2_000);

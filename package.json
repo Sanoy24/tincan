@@ -4,6 +4,7 @@
   "private": true,
   "description": "Peer-to-peer video calls with live translated captions, transcribed and translated on your device.",
   "license": "Apache-2.0",
+  "repository": "github:Sanoy24/tincan",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -14,7 +15,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@fontsource-variable/rubik": "^6.0.1",
@@ -26,6 +29,7 @@
     "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
     "lucide-static": "^1.97.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",

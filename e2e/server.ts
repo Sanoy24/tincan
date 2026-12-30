@@ -9,7 +9,8 @@ import { join } from "node:path";
 import { WebSocketServer, type WebSocket } from "ws";
 
 const PORT = 7447;
-const MODELS = "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models";
+const MODELS =
+  "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models";
 const CACHE = join(import.meta.dirname, "../.cache/models");
 
 type Filter = Record<string, unknown[] | number | undefined>;
