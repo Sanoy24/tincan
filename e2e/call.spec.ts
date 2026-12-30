@@ -1,46 +1,7 @@
-import { join } from "node:path";
-import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { callLink, enter, expectVideo, goHome, speaker } from "./people";
 
-const browsers: Browser[] = [];
-const errors: string[] = [];
-
-/** Each speaker gets their own browser, because Chrome takes its fake microphone from a launch flag. */
-async function speaker(voice: string): Promise<Page> {
-  const browser = await chromium.launch({
-    channel: "chrome",
-    args: [
-      "--use-fake-device-for-media-stream",
-      "--use-fake-ui-for-media-stream",
-      `--use-file-for-fake-audio-capture=${join(import.meta.dirname, "fixtures", voice)}`,
-    ],
-  });
-  browsers.push(browser);
-  const page = await browser.newPage({ baseURL: test.info().project.use.baseURL });
-  page.on("pageerror", (error) => errors.push(`${voice}: ${error}`));
-  return page;
-}
-
-async function enter(page: Page, language: string): Promise<void> {
-  await page.getByLabel("I speak").selectOption(language);
-  await page.getByRole("button", { name: /call/ }).click();
-}
-
-async function callLink(page: Page): Promise<string> {
-  const field = page.getByLabel("Call link");
-  await expect(field).toHaveValue(/#[\w-]{11}\.[\w-]{22}$/);
-  return field.inputValue();
-}
-
-/** Video frames are the only proof that two browsers are connected. */
-const expectVideo = (page: Page) =>
-  expect
-    .poll(() => page.locator("#remote").evaluate((video: HTMLVideoElement) => video.videoWidth), { timeout: 25_000 })
-    .toBeGreaterThan(0);
-
-test.afterEach(async () => {
-  await Promise.all(browsers.splice(0).map((browser) => browser.close()));
-  expect(errors.splice(0)).toEqual([]);
-});
+test.afterEach(goHome);
 
 test("two people see, hear and read each other", async () => {
   const [ana, john] = await Promise.all([speaker("es.wav"), speaker("en.wav")]);
