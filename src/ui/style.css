@@ -274,9 +274,24 @@ button:disabled {
   border-radius: var(--radius);
 }
 
+/* Captions keep their newest lines and drop the oldest, so long sentences never climb over a face. */
+.own-caption,
+.captions .text,
+.captions .original {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-height: calc(var(--lines) * 1lh);
+  overflow: hidden;
+}
+
+/* The border stands in for padding, which would let a dropped line show through. */
 .own-caption {
+  --lines: 3;
   position: absolute;
-  padding: 0.3em 0.6em;
+  box-sizing: content-box;
+  border: solid var(--you);
+  border-width: 0.3em 0.6em;
   border-radius: 0.4em;
   background: var(--you);
   color: var(--ink);
@@ -294,7 +309,7 @@ button:disabled {
   left: 50%;
   translate: -50% 0;
   width: max-content;
-  max-width: min(800px, calc(100% - 2 * var(--gutter)));
+  max-width: min(800px, calc(100% - 2 * var(--gutter) - 1.2em));
   text-align: center;
   font-size: clamp(1.5rem, 4vw, 3rem);
 }
@@ -302,7 +317,7 @@ button:disabled {
 [data-state="talking"] .own-caption {
   top: calc(100% + 8px);
   right: 0;
-  max-width: 100%;
+  max-width: calc(100% - 1.2em);
   font-size: 0.9375rem;
 }
 
@@ -405,22 +420,35 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+/* The sentence before steps back to make room. */
 .captions li:not(:last-child) {
+  padding: 8px 16px;
   background: #14269a;
 }
 
 .captions .text {
-  font-size: clamp(1.375rem, 3.3vw, 2.5rem);
+  --lines: 2;
+  font-size: clamp(1.25rem, min(3.3vw, 5.6dvh), 2.5rem);
   font-weight: 700;
-  line-height: 1.16;
+  line-height: 1.2;
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
 .captions .original {
+  --lines: 1;
   margin-top: 6px;
   font-size: 1.0625rem;
   color: #dfe4ff;
+}
+
+.captions li:not(:last-child) .text {
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+}
+
+.captions li:not(:last-child) .original {
+  display: none;
 }
 
 .captions .solid {
@@ -553,6 +581,10 @@ button:disabled {
     flex-basis: 100%;
   }
 
+  .captions .text {
+    --lines: 3;
+  }
+
   .status {
     max-width: calc(100% - 192px);
   }
@@ -564,6 +596,24 @@ button:disabled {
 
   .transcript {
     padding-bottom: 116px;
+  }
+}
+
+@media (max-height: 560px) {
+  [data-state="talking"] .own-caption {
+    --lines: 1;
+  }
+
+  .captions {
+    bottom: 104px;
+  }
+
+  .captions .text {
+    --lines: 2;
+  }
+
+  .captions li:not(:last-child) {
+    display: none;
   }
 }
 
