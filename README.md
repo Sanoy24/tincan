@@ -15,6 +15,8 @@ Speech recognition and translation both run in the browser. There is no account,
 You need [Node.js](https://nodejs.org) 22 or newer and desktop Chrome.
 
 ```sh
+git clone https://github.com/Sanoy24/tincan.git
+cd tincan
 npm install
 npm run dev
 ```
