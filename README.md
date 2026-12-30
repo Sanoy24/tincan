@@ -6,6 +6,8 @@
 Video calls for two people who don't share a language. You speak yours, they read theirs, and no server hears either
 of you.
 
+**[Start a call](https://sanoy24.github.io/tincan/)** in desktop Chrome and send the link to someone.
+
 ![A call in Tincan. A llama speaks Spanish, and an English translation appears over the video with the original words underneath.](docs/call.jpg)
 
 <sub>A real call with live captions. The voices are synthetic, and stills from <i>Caminandes</i> and <i>Big Buck Bunny</i> stand in for the cameras. [Credits](NOTICE)</sub>
@@ -15,7 +17,7 @@ Speech recognition and translation both run in the browser. There is no account,
 > [!NOTE]
 > This is an early version, tested so far with English and Spanish in desktop Chrome.
 
-## Quick start
+## Run it yourself
 
 You need [Node.js](https://nodejs.org) 22 or newer and desktop Chrome.
 
@@ -31,8 +33,8 @@ window and join in another language.
 
 The first call downloads a 30–39 MB speech model for your language. After that it loads from the browser's cache.
 
-To call someone on another device, serve Tincan over HTTPS. Browsers block the microphone on plain HTTP everywhere
-except `localhost`. `npm run build` writes a static site to `dist/` that any static host can serve.
+To call someone on another device from your own copy, serve it over HTTPS. Browsers block the microphone on plain
+HTTP everywhere except `localhost`. `npm run build` writes a static site to `dist/` that any static host can serve.
 
 ## How it works
 
@@ -95,7 +97,6 @@ Accuracy differs a lot between them. TinyASR publishes
 ## Roadmap
 
 - Low-signal mode: when the connection is too weak for video, keep talking through captions and a synthetic voice.
-- A hosted version to try without installing anything.
 
 ## Development
 
