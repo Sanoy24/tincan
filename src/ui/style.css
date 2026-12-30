@@ -221,6 +221,10 @@ button:disabled {
   text-wrap: pretty;
 }
 
+.pitch a {
+  color: inherit;
+}
+
 /* Call */
 
 .call {

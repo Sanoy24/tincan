@@ -12,7 +12,9 @@ of you.
 
 <sub>A real call with live captions. The voices are synthetic, and stills from <i>Caminandes</i> and <i>Big Buck Bunny</i> stand in for the cameras. [Credits](NOTICE)</sub>
 
-Speech recognition and translation both run in the browser. There is no account, no install and no API key.
+Tincan is built on [TinyASR](https://github.com/dkaraush/tinyasr), Telegram's new open source speech recognition. It is
+small enough to run live in a browser tab, so there is no account, no install and no API key. When the connection gets
+too weak for sound, the captions keep the conversation going.
 
 > [!NOTE]
 > This is an early version, tested so far with English and Spanish in desktop Chrome.
@@ -138,5 +140,7 @@ Two build-time settings are available:
 Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
+
+Tincan is an independent project and is not affiliated with Telegram.
 
 [Apache License 2.0](LICENSE). Third-party components are listed in [NOTICE](NOTICE).
