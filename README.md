@@ -6,7 +6,9 @@
 Video calls for two people who don't share a language. You speak yours, they read theirs, and no server hears either
 of you.
 
-![The front page: "Can you hear me?" turning into "¿Me oyes?" halfway across the screen](docs/front-page.png)
+![A call in Tincan. A llama speaks Spanish, and an English translation appears over the video with the original words underneath.](docs/call.jpg)
+
+<sub>A real call with live captions. Recorded speech, with stills from <i>Caminandes</i> and <i>Big Buck Bunny</i> as the cameras. [Credits](NOTICE)</sub>
 
 Speech recognition and translation both run in the browser. There is no account, no install and no API key.
 
