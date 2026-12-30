@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Tincan</title>
+    <meta name="description" content="Video calls where each person speaks their own language. Speech and translation stay on your device." />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#d9dedd" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/ui/style.css" />
+  </head>
+  <body>
+    <main id="lobby" class="lobby">
+      <p class="wordmark">Tincan</p>
+      <svg id="lobby-line" class="line" viewBox="0 0 640 150" aria-hidden="true"></svg>
+      <form id="join" class="join">
+        <h1 id="join-title">Speak your language. Read theirs.</h1>
+        <label for="language">I speak</label>
+        <div class="join-row">
+          <select id="language"></select>
+          <button id="join-button" class="primary" type="submit">Start a call</button>
+        </div>
+        <p id="join-note" class="note">
+          A two-person video call with live translated captions. Your voice is transcribed and translated in the
+          browser, never on a server.
+        </p>
+        <p id="join-error" class="error" role="alert" hidden></p>
+      </form>
+    </main>
+
+    <main id="call" class="call" hidden>
+      <video id="remote" class="remote" autoplay playsinline></video>
+
+      <section id="waiting" class="waiting">
+        <svg id="call-line" class="line" viewBox="0 0 640 150" aria-hidden="true"></svg>
+        <h2 id="waiting-title">Send this link to one person</h2>
+        <div class="share">
+          <input id="link" type="text" readonly aria-label="Call link" />
+          <button id="copy" class="primary" type="button">Copy link</button>
+        </div>
+      </section>
+
+      <p id="status" class="status" role="status"></p>
+
+      <section class="captions" aria-label="Captions">
+        <button id="enable-translation" class="primary" type="button" hidden></button>
+        <ol id="captions" aria-live="polite"></ol>
+      </section>
+
+      <figure class="self">
+        <video id="self" autoplay playsinline muted></video>
+        <figcaption id="own-caption"></figcaption>
+      </figure>
+
+      <aside id="transcript" class="transcript" aria-label="Transcript" hidden>
+        <h2>Transcript</h2>
+        <ol id="transcript-lines"></ol>
+        <p id="transcript-empty" class="note">Finished sentences from both sides collect here.</p>
+      </aside>
+
+      <nav class="controls" aria-label="Call controls">
+        <button id="mic" type="button" aria-pressed="true">Mute</button>
+        <button id="camera" type="button" aria-pressed="true">Camera off</button>
+        <button id="transcript-toggle" type="button" aria-expanded="false" aria-controls="transcript">Transcript</button>
+        <button id="leave" class="leave" type="button">Leave</button>
+      </nav>
+    </main>
+
+    <noscript>Tincan needs JavaScript to make calls.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
