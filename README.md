@@ -1,0 +1,123 @@
+# Tincan
+
+Video calls for two people who don't share a language. You speak yours, they read theirs, and no server hears either
+of you.
+
+![The front page: "Can you hear me?" turning into "¿Me oyes?" halfway across the screen](docs/front-page.png)
+
+Speech recognition and translation both run in the browser. There is no account, no install and no API key.
+
+> [!NOTE]
+> Tincan is young. Calls and captions work, but expect rough edges.
+
+## Quick start
+
+You need [Node.js](https://nodejs.org) 22 or newer and desktop Chrome.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the address it prints, pick your language and start a call. To try it alone, open the call link in a second
+window and join in another language.
+
+The first call downloads a 30–39 MB speech model for your language. After that it loads from the browser's cache.
+
+To call someone on another device, serve Tincan over HTTPS. Browsers block the microphone on plain HTTP everywhere
+except `localhost`. `npm run build` writes a static site to `dist/` that any static host can serve.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph A[Your browser]
+    mic[Microphone] --> asr[TinyASR]
+  end
+  subgraph B[Their browser]
+    tr[Chrome Translator] --> cap[Captions]
+  end
+  asr -- text --> tr
+  A <-- video and audio --> B
+```
+
+1. **Your browser transcribes you.** [TinyASR](https://github.com/dkaraush/tinyasr), compiled to WebAssembly, listens
+   to your microphone in a worker. It hears you before call compression does, and there is never a question of who is
+   speaking.
+2. **Text goes straight to the other browser** over the same peer-to-peer connection as the video.
+3. **Their browser translates it** with Chrome's built-in
+   [Translator API](https://developer.chrome.com/docs/ai/translator-api). Words appear as you say them and settle once
+   the sentence ends. The original stays visible under the translation.
+
+Both people do the same work for each other, so a call costs nothing to run.
+
+## Browser support
+
+| | Calls | Your speech as captions | Translation |
+| --- | --- | --- | --- |
+| Chrome 138+ on desktop | Yes | Yes | Yes |
+| Edge 148+ on desktop | Should work | Should work | Should work |
+| Chrome 161+ on Android | Should work | Should work | Should work |
+| Firefox, Safari | Untested | Untested | No, captions stay as spoken |
+
+Only desktop Chrome is tested so far. Reports from other browsers are welcome.
+
+## Languages
+
+Arabic, Bengali, Bulgarian, Chinese, Croatian, Czech, Danish, Dutch, English, Finnish, French, German, Greek, Hebrew,
+Hindi, Hungarian, Indonesian, Italian, Japanese, Kannada, Korean, Lithuanian, Marathi, Norwegian, Polish, Portuguese,
+Romanian, Russian, Slovak, Slovenian, Spanish, Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian and Vietnamese.
+
+Accuracy differs a lot between them. TinyASR publishes
+[error rates per language](https://dkaraush.github.io/tinyasr/benchmark.html).
+
+## Privacy
+
+- Video, audio and captions travel directly between the two browsers, encrypted by WebRTC.
+- To find each other, the browsers exchange an encrypted handshake through public [Nostr](https://nostr.com) relays,
+  using [Trystero](https://github.com/dmotz/trystero). The key is in the part of the link after `#`, which browsers
+  don't send to servers. Anyone who has the link can join, so share it privately.
+- Relays see your IP address, and so does the person you call. That is how peer-to-peer connections work.
+- Speech models come from Hugging Face and translation models from Google. Both see a download, not what you say.
+
+## Limitations
+
+- **Some networks block direct calls.** Tincan has no TURN relay, so strict corporate or mobile networks may fail to
+  connect.
+- **Two people per call.** Anyone else with the link waits until someone leaves.
+- **Captions make mistakes,** more so with noise, strong accents and names. Don't rely on them for medical, legal or
+  safety matters.
+
+## Development
+
+```sh
+npm test           # unit tests
+npm run test:e2e   # real calls between Chrome windows, with recorded speech as the microphone
+npm run typecheck
+npm run build
+```
+
+The end-to-end tests need Chrome installed. They run their own relay and keep speech models in `.cache/`.
+
+| Path | What lives there |
+| --- | --- |
+| `src/speech/` | Microphone capture, the TinyASR engine and sentence building |
+| `src/translate/` | Queueing and translating captions |
+| `src/call/` | Call links, the peer connection and its messages |
+| `src/ui/` | Styles and the parts of the page that move |
+| `e2e/` | Two-browser tests and the local relay they use |
+
+Two build-time settings are available:
+
+| Variable | Default |
+| --- | --- |
+| `VITE_RELAYS` | Trystero's public relays. Takes a comma-separated list of `wss://` addresses. |
+| `VITE_MODELS_URL` | TinyASR's models on Hugging Face, pinned to one revision. |
+
+## Contributing
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[Apache License 2.0](LICENSE). Third-party components are listed in [NOTICE](NOTICE).
