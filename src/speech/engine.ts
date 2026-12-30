@@ -72,6 +72,10 @@ export class Engine {
         x.tinyasr_session_free(handle);
         return events;
       },
+      close: () => {
+        if (open) x.tinyasr_session_free(handle);
+        open = false;
+      },
     };
   }
 
@@ -114,4 +118,6 @@ export interface Session {
   push(pcm: Float32Array): SpeechEvent[];
   /** Flushes what is left and closes the session. */
   finish(): SpeechEvent[];
+  /** Closes the session and drops what is left. */
+  close(): void;
 }

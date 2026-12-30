@@ -1,4 +1,5 @@
-import { Engine, SAMPLE_RATE, type Session } from "./engine";
+import { Engine, SAMPLE_RATE } from "./engine";
+import { Listener } from "./listener";
 import { fetchModel } from "./models";
 import { UtteranceBuilder, type Utterance } from "./utterances";
 
@@ -15,7 +16,7 @@ export type FromWorker =
   | { type: "error"; message: string };
 
 let engine: Engine | undefined;
-let session: Session | undefined;
+let listener: Listener | undefined;
 const builder = new UtteranceBuilder();
 
 const send = (message: FromWorker) => postMessage(message);
@@ -41,8 +42,8 @@ async function load(pack: string, engineUrl: string): Promise<void> {
 }
 
 function stop(): void {
-  if (session) emit(builder.finish(session.finish()));
-  session = undefined;
+  if (listener) emit(builder.finish(listener.finish()));
+  listener = undefined;
 }
 
 addEventListener("message", async ({ data }: MessageEvent<ToWorker>) => {
@@ -53,10 +54,10 @@ addEventListener("message", async ({ data }: MessageEvent<ToWorker>) => {
         break;
       case "start":
         stop();
-        session = engine?.open(data.lang);
+        listener = engine && new Listener(() => engine!.open(data.lang));
         break;
       case "audio":
-        if (session) emit(builder.push(session.push(data.pcm), data.pcm.length / SAMPLE_RATE));
+        if (listener) emit(builder.push(listener.push(data.pcm), data.pcm.length / SAMPLE_RATE));
         break;
       case "stop":
         stop();
