@@ -23,7 +23,9 @@ export class Crossing {
   setLanguage(language: Language): void {
     // A different script every time reads better than alphabetical order.
     const order = ["es", "ja", "ar", "fr", "hi", "ko", "de", "zh", "uk", "pt", "th", "tr", "el", "he", "vi", "it"];
-    this.#others = order.filter((code) => code !== language.code).map((code) => LANGUAGES.find((l) => l.code === code)!);
+    this.#others = order
+      .filter((code) => code !== language.code)
+      .map((code) => LANGUAGES.find((l) => l.code === code)!);
     this.#write(this.#you, language);
     this.#write(this.#them, this.#others[this.#other % this.#others.length]!);
   }

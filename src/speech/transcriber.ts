@@ -47,7 +47,11 @@ export class Transcriber {
     const context = new AudioContext({ sampleRate: SAMPLE_RATE });
     this.#context = context;
     await context.audioWorklet.addModule(asset("capture.js"));
-    const capture = new AudioWorkletNode(context, "capture", { numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit" });
+    const capture = new AudioWorkletNode(context, "capture", {
+      numberOfOutputs: 0,
+      channelCount: 1,
+      channelCountMode: "explicit",
+    });
     capture.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
       if (this.#running) this.#send({ type: "audio", pcm: data }, [data.buffer]);
     };

@@ -58,7 +58,12 @@ export class CaptionView {
 
   #add(caption: Caption): Line {
     const item = document.createElement("li");
-    const line: Line = { caption, item, text: paragraph("text", this.#from), original: paragraph("original", this.#from) };
+    const line: Line = {
+      caption,
+      item,
+      text: paragraph("text", this.#from),
+      original: paragraph("original", this.#from),
+    };
     item.append(line.text);
     this.#list.append(item);
     this.#lines.set(caption.id, line);

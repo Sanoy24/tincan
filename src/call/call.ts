@@ -89,7 +89,9 @@ export class Call {
     this.#room.onError((error) => {
       if (this.#peer) return console.warn("call:", error.code, error.message);
       if (error.code === "peer-connect-failed")
-        handlers.onError("Could not reach the other person directly. One of your networks may block peer-to-peer calls.");
+        handlers.onError(
+          "Could not reach the other person directly. One of your networks may block peer-to-peer calls.",
+        );
       else if (error.code === "relay-failed") handlers.onError("Could not reach the relays that connect calls.");
       else console.warn("call:", error.code, error.message);
     });

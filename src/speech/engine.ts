@@ -19,7 +19,15 @@ interface Exports {
   tinyasr_dealloc(ptr: number, size: number): void;
   tinyasr_clock(): number;
   tinyasr_load(asr: number, asrLen: number, vad: number, vadLen: number, err: number, errLen: number): number;
-  tinyasr_session_new(models: number, lang: number, clock: number, beam: number, lowCpu: number, err: number, errLen: number): number;
+  tinyasr_session_new(
+    models: number,
+    lang: number,
+    clock: number,
+    beam: number,
+    lowCpu: number,
+    err: number,
+    errLen: number,
+  ): number;
   tinyasr_session_push(session: number, pcm: number, samples: number): number;
   tinyasr_session_finish(session: number): number;
   tinyasr_session_free(session: number): void;
